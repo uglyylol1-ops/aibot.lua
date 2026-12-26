@@ -110,14 +110,16 @@ local function makeButton(text, y, callback)
     return button
 end
 
-local toggleButton = makeButton("Enable aim: OFF", 96, function()
+local toggleButton
+toggleButton = makeButton("Enable aim: OFF", 96, function()
     Settings.Enabled = not Settings.Enabled
     toggleButton.Text = "Enable aim: " .. (Settings.Enabled and "ON" or "OFF")
     status.Text = "Status: " .. (Settings.Enabled and "ON" or "OFF")
     status.TextColor3 = Settings.Enabled and Color3.fromRGB(130, 235, 160) or Color3.fromRGB(255, 160, 160)
 end)
 
-local speedButton = makeButton("Flick speed: FAST", 134, function()
+local speedButton
+speedButton = makeButton("Flick speed: FAST", 134, function()
     if Settings.TurnTime <= 0.035 then
         Settings.TurnTime = 0.16
         speedButton.Text = "Flick speed: SLOW"
@@ -130,7 +132,8 @@ local speedButton = makeButton("Flick speed: FAST", 134, function()
     end
 end)
 
-local espButton = makeButton("NPC ESP: ON", 172, function()
+local espButton
+espButton = makeButton("NPC ESP: ON", 172, function()
     Settings.ShowESP = not Settings.ShowESP
     espButton.Text = "NPC ESP: " .. (Settings.ShowESP and "ON" or "OFF")
 end)
@@ -258,14 +261,19 @@ local function chooseTarget(camera, targets)
 end
 
 local activeTween
+local lastAimedModel
 local function aimAt(target)
     local camera = Workspace.CurrentCamera
     if not camera or not target or not target.Part.Parent then return end
+    -- Only start a new flick when the selected NPC changes; don't restart a tween every frame.
+    if lastAimedModel == target.Model then return end
+    lastAimedModel = target.Model
+
     local origin = camera.CFrame.Position
     local destination = target.Part.Position
     local goal = CFrame.lookAt(origin, destination)
 
-    if activeTween then activeTween:Cancel() end
+    if activeTween then activeTween:Cancel() activeTween = nil end
     if Settings.TurnTime <= 0.035 then
         camera.CFrame = goal
     else
@@ -273,7 +281,7 @@ local function aimAt(target)
         activeTween:Play()
     end
 
-    -- Rotate the local avatar horizontally toward the target as well.
+    -- Turn the local avatar's body toward the NPC as well as adjusting the view.
     local character = LocalPlayer.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
     if root then
@@ -342,9 +350,12 @@ RunService.Heartbeat:Connect(function()
             if target then
                 aimAt(target)
             else
+                lastAimedModel = nil
                 targetLabel.Text = "Target: none (no NPC in FOV)"
             end
         end
+    else
+        lastAimedModel = nil
     end
 end)
 
