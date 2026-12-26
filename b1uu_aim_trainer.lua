@@ -17,6 +17,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "B1uuAICompanion"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999
 gui.Parent = CoreGui
 
 local function make(class, props, parent)
@@ -25,7 +26,17 @@ local function make(class, props, parent)
     o.Parent = parent
     return o
 end
-local panel = make("Frame",{Size=UDim2.fromOffset(310,360),Position=UDim2.new(0,16,.28,0),BackgroundColor3=Color3.fromRGB(23,26,34),BorderSizePixel=0},gui)
+local camera = workspace.CurrentCamera
+local function fitPanel()
+    local v = camera and camera.ViewportSize or Vector2.new(360, 700)
+    local w = math.max(260, math.min(360, v.X - 24))
+    local h = math.max(260, math.min(390, v.Y - 100))
+    panel.Size = UDim2.fromOffset(w, h)
+    panel.Position = UDim2.new(0.5, -w/2, 0.5, -h/2)
+end
+local panel = make("Frame",{Size=UDim2.fromOffset(320,360),Position=UDim2.new(0.5,-160,0.5,-180),BackgroundColor3=Color3.fromRGB(23,26,34),BorderSizePixel=0,Active=true},gui)
+fitPanel()
+if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPanel) end
 make("UICorner",{CornerRadius=UDim.new(0,12)},panel)
 make("UIStroke",{Color=Color3.fromRGB(75,85,105),Transparency=.25},panel)
 make("TextLabel",{Size=UDim2.new(1,-50,0,36),Position=UDim2.fromOffset(12,0),BackgroundTransparency=1,Text="AI COMPANION · B1UU",TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left},panel)
@@ -36,11 +47,11 @@ local log=make("ScrollingFrame",{Size=UDim2.new(1,-20,1,-110),Position=UDim2.fro
 make("UICorner",{CornerRadius=UDim.new(0,8)},log)
 make("UIPadding",{PaddingTop=UDim.new(0,7),PaddingBottom=UDim.new(0,7),PaddingLeft=UDim.new(0,7),PaddingRight=UDim.new(0,7)},log)
 make("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},log)
-local box=make("TextBox",{Size=UDim2.new(1,-82,0,34),Position=UDim2.new(0,10,1,-42),BackgroundColor3=Color3.fromRGB(42,47,59),Text="",PlaceholderText="Напиши сообщение или команду...",PlaceholderColor3=Color3.fromRGB(155,160,172),TextColor3=Color3.new(1,1,1),Font=Enum.Font.Gotham,TextSize=12,ClearTextOnFocus=false},panel)
+local box=make("TextBox",{Size=UDim2.new(1,-82,0,40),Position=UDim2.new(0,10,1,-48),BackgroundColor3=Color3.fromRGB(42,47,59),Text="",PlaceholderText="Напиши сообщение...",PlaceholderColor3=Color3.fromRGB(155,160,172),TextColor3=Color3.new(1,1,1),Font=Enum.Font.Gotham,TextSize=14,ClearTextOnFocus=false,TextEditable=true,MultiLine=false,Active=true,ZIndex=5},panel)
 make("UICorner",{CornerRadius=UDim.new(0,8)},box)
-local send=make("TextButton",{Size=UDim2.fromOffset(62,34),Position=UDim2.new(1,-72,1,-42),BackgroundColor3=Color3.fromRGB(75,112,180),Text="SEND",TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=11},panel)
+local send=make("TextButton",{Size=UDim2.fromOffset(62,40),Position=UDim2.new(1,-72,1,-48),BackgroundColor3=Color3.fromRGB(75,112,180),Text="SEND",TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=11,Active=true,ZIndex=5},panel)
 make("UICorner",{CornerRadius=UDim.new(0,8)},send)
-local reopen=make("TextButton",{Size=UDim2.fromOffset(46,46),Position=UDim2.new(0,16,.28,0),BackgroundColor3=Color3.fromRGB(47,67,100),Text="AI",TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=14,Visible=false},gui)
+local reopen=make("TextButton",{Size=UDim2.fromOffset(46,46),Position=UDim2.new(0,16,0.72,0),BackgroundColor3=Color3.fromRGB(47,67,100),Text="AI",TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=14,Visible=false},gui)
 make("UICorner",{CornerRadius=UDim.new(1,0)},reopen)
 close.Activated:Connect(function() panel.Visible=false reopen.Visible=true end)
 reopen.Activated:Connect(function() panel.Visible=true reopen.Visible=false end)
@@ -48,6 +59,11 @@ reopen.Activated:Connect(function() panel.Visible=true reopen.Visible=false end)
 local history={{role="system",content="Ты дружелюбный русскоязычный игровой напарник пользователя в Roblox MM2 Aim Trainer 2 от b1uu. Общайся естественно, разнообразно, помни контекст. Пользователь пишет текстом, микрофон не использовать. Не утверждай, что выполнил игровое действие, если оно не выполнено."}}
 local busy=false
 local humanoid,root
+local moveDirection = Vector3.zero
+local RunService = game:GetService("RunService")
+RunService.Heartbeat:Connect(function()
+    if moveDirection.Magnitude > 0 and humanoid and humanoid.Parent then humanoid:Move(moveDirection, false) end
+end)
 local function character()
     local c=player.Character
     humanoid=c and c:FindFirstChildOfClass("Humanoid")
@@ -67,22 +83,23 @@ local function gameCommand(text)
     local s=string.lower(text)
     character()
     if s=="стоп" or s=="остановись" then
+        moveDirection = Vector3.zero
         if humanoid then humanoid:Move(Vector3.zero,false) end
         return "Остановился."
     elseif s=="вперёд" or s=="вперед" or s=="иди вперёд" or s=="иди вперед" then
-        if humanoid and root then humanoid:Move(root.CFrame.LookVector,false) return "Двигаюсь вперёд." end
+        if humanoid and root then moveDirection = root.CFrame.LookVector return "Двигаюсь вперёд." end
         return "Не вижу персонажа."
     elseif s=="назад" then
-        if humanoid and root then humanoid:Move(-root.CFrame.LookVector,false) return "Двигаюсь назад." end
+        if humanoid and root then moveDirection = -root.CFrame.LookVector return "Двигаюсь назад." end
         return "Не вижу персонажа."
     elseif s=="налево" then
-        if humanoid and root then humanoid:Move(-root.CFrame.RightVector,false) return "Двигаюсь налево." end
+        if humanoid and root then moveDirection = -root.CFrame.RightVector return "Двигаюсь налево." end
         return "Не вижу персонажа."
     elseif s=="направо" then
-        if humanoid and root then humanoid:Move(root.CFrame.RightVector,false) return "Двигаюсь направо." end
+        if humanoid and root then moveDirection = root.CFrame.RightVector return "Двигаюсь направо." end
         return "Не вижу персонажа."
     elseif s=="прыгай" or s=="прыгни" then
-        if humanoid then humanoid.Jump=true return "Прыгаю." end
+        if humanoid then moveDirection = Vector3.zero humanoid.Jump=true return "Прыгаю." end
         return "Не вижу персонажа."
     end
     return nil
