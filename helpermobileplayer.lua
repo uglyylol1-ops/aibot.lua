@@ -45,45 +45,49 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = notice
 
--- Two transparent capture regions. The lower-left and lower-right corners
--- stay clear for the standard Roblox mobile joystick and jump button.
-local catchers = {}
+-- Use global touch input instead of an overlay. This avoids covering the
+-- actual Roblox Shift Lock button and other game UI.
 local clickCenter
+local clickBusy = false
 
-local function makeCatcher(name, size, position)
-    local button = Instance.new("TextButton")
-    button.Name = name
-    button.Size = size
-    button.Position = position
-    button.BackgroundTransparency = 1
-    button.Text = ""
-    button.AutoButtonColor = false
-    button.Visible = true
-    button.Active = false
-    button.Selectable = false
-    button.ZIndex = 1
-    button.Parent = gui
-    table.insert(catchers, button)
-    button.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch then
-            clickCenter()
+local function isControlAt(position)
+    local playerGui = player:FindFirstChildOfClass("PlayerGui")
+    local roots = {CoreGui}
+    if playerGui then table.insert(roots, playerGui) end
+
+    for _, root in ipairs(roots) do
+        for _, obj in ipairs(root:GetDescendants()) do
+            if obj:IsA("GuiObject") and obj.Visible then
+                local name = string.lower(obj.Name)
+                if string.find(name, "shift", 1, true)
+                    or string.find(name, "lock", 1, true)
+                    or string.find(name, "jump", 1, true)
+                    or string.find(name, "thumbstick", 1, true)
+                    or string.find(name, "joystick", 1, true) then
+                    local p, s = obj.AbsolutePosition, obj.AbsoluteSize
+                    if position.X >= p.X and position.X <= p.X + s.X
+                        and position.Y >= p.Y and position.Y <= p.Y + s.Y then
+                        return true
+                    end
+                end
+            end
         end
-    end)
+    end
+
+    -- Safety zones for standard mobile movement controls.
+    local camera = Workspace.CurrentCamera
+    if camera then
+        local v = camera.ViewportSize
+        if position.X < v.X * 0.28 and position.Y > v.Y * 0.62 then
+            return true
+        end
+        if position.X > v.X * 0.72 and position.Y > v.Y * 0.62 then
+            return true
+        end
+    end
+    return false
 end
 
--- Most of the upper screen, plus a narrow central strip at the bottom.
-makeCatcher("UpperTouchCatcher", UDim2.new(1, 0, 0.70, 0), UDim2.new(0, 0, 0, 0))
-makeCatcher("CenterBottomTouchCatcher", UDim2.new(0.34, 0, 0.30, 0), UDim2.new(0.33, 0, 0.70, 0))
-
-gui.Parent = CoreGui
-
-task.delay(3, function()
-    if notice and notice.Parent then
-        notice:Destroy()
-    end
-end)
-
-local clickBusy = false
 clickCenter = function()
     if clickBusy then return end
     clickBusy = true
@@ -115,19 +119,18 @@ local lastShiftLock = nil
 task.spawn(function()
     while gui.Parent do
         local enabled = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
-        for _, catcher in ipairs(catchers) do
-            catcher.Active = enabled
-        end
-
         if enabled ~= lastShiftLock then
             lastShiftLock = enabled
             print("[helpermobileplayer] Shift Lock: " .. (enabled and "ON" or "OFF"))
         end
-
         task.wait(0.12)
     end
 end)
 
-print("[helpermobileplayer] Loaded for MM2/MMV. Shift Lock detection active.")
-print("[helpermobileplayer] Shift Lock capture excludes bottom-left joystick and bottom-right jump area.")
-print("[helpermobileplayer] Note: captured taps are simulated at screen center; original touch may also register.")
+UserInputService.TouchStarted:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter then return end
+    if isControlAt(input.Position) then return end
+    clickCenter()
+end)
+
