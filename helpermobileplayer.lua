@@ -71,7 +71,12 @@ local function isControlAt(position)
                     or string.find(name, "lock", 1, true)
                     or string.find(name, "jump", 1, true)
                     or string.find(name, "thumbstick", 1, true)
-                    or string.find(name, "joystick", 1, true) then
+                    or string.find(name, "joystick", 1, true)
+                    or string.find(name, "hotbar", 1, true)
+                    or string.find(name, "backpack", 1, true)
+                    or string.find(name, "inventory", 1, true)
+                    or string.find(name, "slot", 1, true)
+                    or string.find(name, "tool", 1, true) then
                     local p, s = obj.AbsolutePosition, obj.AbsoluteSize
                     if position.X >= p.X and position.X <= p.X + s.X
                         and position.Y >= p.Y and position.Y <= p.Y + s.Y then
@@ -90,6 +95,10 @@ local function isControlAt(position)
             return true
         end
         if position.X > v.X * 0.72 and position.Y > v.Y * 0.62 then
+            return true
+        end
+        -- Keep the bottom item hotbar untouched (all slots across the screen).
+        if position.Y >= v.Y * 0.82 then
             return true
         end
     end
