@@ -40,6 +40,31 @@ fitPanel()
 if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPanel) end
 make("UICorner",{CornerRadius=UDim.new(0,12)},panel)
 make("UIStroke",{Color=Color3.fromRGB(75,85,105),Transparency=.25},panel)
+
+-- Drag the chat window with touch or mouse using its header.
+local dragBar = make("Frame",{Size=UDim2.new(1,-48,0,42),Position=UDim2.fromOffset(0,0),BackgroundTransparency=1,Active=true,ZIndex=4},panel)
+local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
+dragBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = panel.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+dragBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input == dragInput or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        panel.Position = UDim2.new(startPos.X.Scale,startPos.X.Offset+delta.X,startPos.Y.Scale,startPos.Y.Offset+delta.Y)
+    end
+end)
 make("TextLabel",{Size=UDim2.new(1,-50,0,36),Position=UDim2.fromOffset(12,0),BackgroundTransparency=1,Text="AI COMPANION · B1UU",TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left},panel)
 local close=make("TextButton",{Size=UDim2.fromOffset(30,28),Position=UDim2.new(1,-36,0,4),Text="×",TextSize=19,TextColor3=Color3.new(1,1,1),BackgroundColor3=Color3.fromRGB(55,60,72)},panel)
 make("UICorner",{CornerRadius=UDim.new(0,7)},close)
