@@ -1,9 +1,8 @@
 -- helpermobileplayer.lua
 -- Arceus X Android | MM2 / MMV
--- Captures screen taps while Shift Lock is active and attempts to issue
--- a mouse click at the viewport center. Executor input APIs vary; test in a
--- private server first. While active, the transparent overlay captures taps,
--- including taps on mobile controls.
+-- Attempts center clicks while Shift Lock is active.
+-- Standard bottom-left movement joystick and bottom-right jump area are left
+-- uncovered so normal movement controls remain usable. Executor APIs vary.
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -46,21 +45,34 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = notice
 
--- Transparent full-screen touch catcher. It is enabled only while Shift Lock
--- is detected. This is the closest available client-side approximation;
--- Roblox does not expose a universal API to rewrite the original touch event.
-local catcher = Instance.new("TextButton")
-catcher.Name = "TouchCatcher"
-catcher.Size = UDim2.fromScale(1, 1)
-catcher.Position = UDim2.fromScale(0, 0)
-catcher.BackgroundTransparency = 1
-catcher.Text = ""
-catcher.AutoButtonColor = false
-catcher.Visible = true
-catcher.Active = false
-catcher.Selectable = false
-catcher.ZIndex = 1
-catcher.Parent = gui
+-- Two transparent capture regions. The lower-left and lower-right corners
+-- stay clear for the standard Roblox mobile joystick and jump button.
+local catchers = {}
+
+local function makeCatcher(name, size, position)
+    local button = Instance.new("TextButton")
+    button.Name = name
+    button.Size = size
+    button.Position = position
+    button.BackgroundTransparency = 1
+    button.Text = ""
+    button.AutoButtonColor = false
+    button.Visible = true
+    button.Active = false
+    button.Selectable = false
+    button.ZIndex = 1
+    button.Parent = gui
+    table.insert(catchers, button)
+    button.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch then
+            clickCenter()
+        end
+    end)
+end
+
+-- Most of the upper screen, plus a narrow central strip at the bottom.
+makeCatcher("UpperTouchCatcher", UDim2.new(1, 0, 0.70, 0), UDim2.new(0, 0, 0, 0))
+makeCatcher("CenterBottomTouchCatcher", UDim2.new(0.34, 0, 0.30, 0), UDim2.new(0.33, 0, 0.70, 0))
 
 gui.Parent = CoreGui
 
@@ -98,17 +110,13 @@ local function clickCenter()
     end)
 end
 
-catcher.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch then
-        clickCenter()
-    end
-end)
-
 local lastShiftLock = nil
 task.spawn(function()
     while gui.Parent do
         local enabled = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
-        catcher.Active = enabled
+        for _, catcher in ipairs(catchers) do
+            catcher.Active = enabled
+        end
 
         if enabled ~= lastShiftLock then
             lastShiftLock = enabled
@@ -120,4 +128,5 @@ task.spawn(function()
 end)
 
 print("[helpermobileplayer] Loaded for MM2/MMV. Shift Lock detection active.")
-print("[helpermobileplayer] Note: while Shift Lock is on, the overlay captures screen taps.")
+print("[helpermobileplayer] Shift Lock capture excludes bottom-left joystick and bottom-right jump area.")
+print("[helpermobileplayer] Note: captured taps are simulated at screen center; original touch may also register.")
