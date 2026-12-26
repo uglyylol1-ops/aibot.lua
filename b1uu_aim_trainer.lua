@@ -27,6 +27,7 @@ local function make(class, props, parent)
     return o
 end
 local camera = workspace.CurrentCamera
+local panel
 local function fitPanel()
     local v = camera and camera.ViewportSize or Vector2.new(360, 700)
     local w = math.max(260, math.min(360, v.X - 24))
@@ -34,7 +35,7 @@ local function fitPanel()
     panel.Size = UDim2.fromOffset(w, h)
     panel.Position = UDim2.new(0.5, -w/2, 0.5, -h/2)
 end
-local panel = make("Frame",{Size=UDim2.fromOffset(320,360),Position=UDim2.new(0.5,-160,0.5,-180),BackgroundColor3=Color3.fromRGB(23,26,34),BorderSizePixel=0,Active=true},gui)
+panel = make("Frame",{Size=UDim2.fromOffset(320,360),Position=UDim2.new(0.5,-160,0.5,-180),BackgroundColor3=Color3.fromRGB(23,26,34),BorderSizePixel=0,Active=true},gui)
 fitPanel()
 if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPanel) end
 make("UICorner",{CornerRadius=UDim.new(0,12)},panel)
