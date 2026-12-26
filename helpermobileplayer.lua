@@ -45,6 +45,14 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = notice
 
+gui.Parent = CoreGui
+
+task.delay(3, function()
+    if notice and notice.Parent then
+        notice:Destroy()
+    end
+end)
+
 -- Use global touch input instead of an overlay. This avoids covering the
 -- actual Roblox Shift Lock button and other game UI.
 local clickCenter
@@ -134,3 +142,7 @@ UserInputService.TouchStarted:Connect(function(input, gameProcessed)
     clickCenter()
 end)
 
+
+print("[helpermobileplayer] Loaded for MM2/MMV. Shift Lock detection active.")
+print("[helpermobileplayer] Shift Lock button and mobile control zones are excluded where detectable.")
+print("[helpermobileplayer] Note: original touch may also register depending on the game/executor.")
