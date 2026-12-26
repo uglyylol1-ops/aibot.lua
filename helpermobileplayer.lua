@@ -48,6 +48,7 @@ corner.Parent = notice
 -- Two transparent capture regions. The lower-left and lower-right corners
 -- stay clear for the standard Roblox mobile joystick and jump button.
 local catchers = {}
+local clickCenter
 
 local function makeCatcher(name, size, position)
     local button = Instance.new("TextButton")
@@ -83,7 +84,7 @@ task.delay(3, function()
 end)
 
 local clickBusy = false
-local function clickCenter()
+clickCenter = function()
     if clickBusy then return end
     clickBusy = true
 
