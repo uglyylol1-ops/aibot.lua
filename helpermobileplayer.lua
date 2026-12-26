@@ -118,8 +118,18 @@ local function clickCenter()
 end
 
 local activeTouches = {}
+local function isShiftLockEnabled()
+    -- Roblox reports an active mouse-lock state as LockCenter on clients
+    -- that expose the standard Shift Lock state through UserInputService.
+    return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+end
+
 UserInputService.TouchStarted:Connect(function(input, gameProcessed)
     if gameProcessed then return end
+    -- Do absolutely nothing unless Shift Lock is already enabled.
+    -- The Shift Lock button itself is protected by isProtected().
+    if not isShiftLockEnabled() then return end
+
     activeTouches[input] = {
         start = input.Position,
         protected = isProtected(input.Position),
@@ -148,6 +158,6 @@ UserInputService.TouchEnded:Connect(function(input)
     activeTouches[input] = nil
 end)
 
-print("[helpermobileplayer] Mobile-safe tap helper loaded.")
-print("[helpermobileplayer] No overlay: camera swipes and native touch controls remain available.")
+print("[helpermobileplayer] Mobile-safe tap helper loaded. Shift Lock required.")
+print("[helpermobileplayer] Runs only while MouseBehavior is LockCenter; Shift Lock button zone is excluded.")
 print("[helpermobileplayer] Short taps outside protected zones send a center click; original tap may also register.")
